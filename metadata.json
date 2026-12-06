@@ -1,0 +1,6 @@
+{
+  "name": "HelioGrid — Solar Energy Monitoring System",
+  "description": "Real-time solar photovoltaic power generation, battery storage telemetry, and carbon footprint reduction monitoring platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
