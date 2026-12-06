@@ -1,122 +1,128 @@
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import type { CarbonMetrics, HourlyPoint } from '../types/solar';
+import type { CarbonMetrics, HourlyPoint, Site } from '../types/solar';
+import { AnimatedNumber } from './AnimatedNumber';
 
 interface CarbonFootprintPanelProps {
   carbon: CarbonMetrics;
   hourlySeries: HourlyPoint[];
-  siteName: string;
+  site: Site;
 }
 
 export function CarbonFootprintPanel({
   carbon,
   hourlySeries,
-  siteName,
+  site,
 }: CarbonFootprintPanelProps) {
-  const daytimeSeries = hourlySeries.filter((p) => p.hour >= 6 && p.hour <= 19);
+  const daylightHours = hourlySeries.filter((p) => p.hour >= 6 && p.hour <= 19);
 
   return (
     <section
       aria-label="Carbon footprint reduction"
-      className="bg-[#141416] border border-[#f2f2f2]/10 p-6 flex flex-col justify-between"
+      className="surface-card p-6 sm:p-7 flex flex-col justify-between gap-5 h-full"
     >
-      <div className="flex items-baseline justify-between gap-4 pb-4 border-b border-[#f2f2f2]/10">
+      <div className="flex items-baseline justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
-          <h2 className="text-base font-bold text-[#f2f2f2] tracking-[-0.02em]">
+          <h3 className="text-[17px] font-bold text-[#0F172A] tracking-[-0.02em]">
             Carbon Footprint Reduction
-          </h2>
-          <p className="text-xs text-[#f2f2f2]/60 mt-1">
-            {siteName} · Grid factor {carbon.emissionFactorKgPerKwh.toFixed(3)} kg CO₂/kWh
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            {site.siteName} · {site.gridEmissionFactorKgPerKwh} kg CO₂/kWh grid factor
           </p>
         </div>
-        <span className="font-mono text-xs font-bold tabular-nums text-[#d4ff00] whitespace-nowrap shrink-0">
-          {carbon.co2AvoidedLifetimeTonnes.toFixed(1)} t CO₂ Lifetime
+        <span className="font-mono text-xs font-semibold text-[#059669] tabular-nums">
+          {carbon.co2AvoidedLifetimeTonnes.toFixed(1)} t Lifetime
         </span>
       </div>
 
-      {/* Primary Carbon Metrics Strip */}
-      <div className="grid grid-cols-3 divide-x divide-[#f2f2f2]/10 py-4 border-b border-[#f2f2f2]/10">
-        <div className="pr-3">
-          <span className="label-mono block">Avoided Today</span>
+      {/* Key Carbon Reduction Metrics */}
+      <div className="grid grid-cols-3 gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <span className="label-kicker block">Avoided Today</span>
           <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="font-mono text-2xl font-bold tabular-nums text-[#f2f2f2]">
-              {carbon.co2AvoidedTodayKg.toLocaleString('en-US', {
-                maximumFractionDigits: 1,
-              })}
-            </span>
-            <span className="font-mono text-xs text-[#f2f2f2]/50">kg</span>
+            <AnimatedNumber
+              value={carbon.co2AvoidedTodayKg}
+              decimals={1}
+              className="font-mono text-[22px] font-bold text-[#0F172A] tabular-nums"
+            />
+            <span className="font-mono text-xs text-slate-400">kg</span>
           </div>
         </div>
 
-        <div className="px-3">
-          <span className="label-mono block">30-Day Offset</span>
+        <div className="border-l border-slate-100 pl-4">
+          <span className="label-kicker block">30-Day Offset</span>
           <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="font-mono text-2xl font-bold tabular-nums text-[#f2f2f2]">
-              {(carbon.co2AvoidedMonthKg / 1000).toFixed(2)}
-            </span>
-            <span className="font-mono text-xs text-[#f2f2f2]/50">t</span>
+            <AnimatedNumber
+              value={carbon.co2AvoidedMonthKg / 1000}
+              decimals={2}
+              className="font-mono text-[22px] font-bold text-[#0F172A] tabular-nums"
+            />
+            <span className="font-mono text-xs text-slate-400">t</span>
           </div>
         </div>
 
-        <div className="pl-3">
-          <span className="label-mono block">Trees Eq.</span>
-          <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="font-mono text-2xl font-bold tabular-nums text-[#d4ff00]">
-              {carbon.equivalentTreesPlanted.toLocaleString('en-US')}
-            </span>
+        <div className="border-l border-slate-100 pl-4">
+          <span className="label-kicker block">Trees Eq.</span>
+          <div className="mt-1.5">
+            <AnimatedNumber
+              value={carbon.equivalentTreesPlanted}
+              decimals={0}
+              locale
+              className="font-mono text-[22px] font-bold text-[#059669] tabular-nums"
+            />
           </div>
         </div>
       </div>
 
       {/* Hourly CO2 Avoided Bar Chart */}
-      <div className="pt-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="label-mono">Hourly CO₂ Avoided (06:00 – 19:00)</span>
-          <span className="font-mono text-[11px] tabular-nums text-[#f2f2f2]/50">
-            kg CO₂ / hr
-          </span>
+      <div>
+        <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+          <span className="font-medium">Hourly CO₂ Avoided (06:00 – 19:00)</span>
+          <span className="font-mono text-[11px] text-slate-400">kg CO₂ / hr</span>
         </div>
-        <div className="h-28 w-full">
+        <div className="h-36 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
-              data={daytimeSeries}
+              data={daylightHours}
               margin={{ top: 4, right: 4, left: -24, bottom: 0 }}
             >
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
               <XAxis
                 dataKey="hourLabel"
-                tick={{ fontSize: 10, fill: 'rgba(242,242,242,0.55)' }}
+                tick={{ fontSize: 10, fill: '#64748B' }}
                 axisLine={false}
                 tickLine={false}
                 interval={2}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: 'rgba(242,242,242,0.55)' }}
+                tick={{ fontSize: 10, fill: '#64748B' }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(242,242,242,0.06)' }}
+                cursor={{ fill: 'rgba(15, 23, 42, 0.04)' }}
                 contentStyle={{
-                  backgroundColor: '#1a1a1c',
-                  borderColor: 'rgba(242,242,242,0.18)',
-                  borderRadius: '4px',
+                  backgroundColor: '#FFFFFF',
+                  borderColor: '#E2E8F0',
+                  borderRadius: '12px',
+                  boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
                   fontSize: '12px',
-                  color: '#f2f2f2',
+                  color: '#0F172A',
                 }}
-                labelStyle={{ color: '#f2f2f2', fontFamily: 'Space Mono, monospace' }}
-                formatter={(value) => [`${Number(value).toFixed(1)} kg CO₂`, 'Avoided']}
+                formatter={(val) => [`${Number(val ?? 0).toFixed(1)} kg CO₂`, 'Avoided']}
               />
               <Bar
                 dataKey="co2SavedKg"
-                fill="#d4ff00"
-                radius={[1, 1, 0, 0]}
-                maxBarSize={20}
+                fill="#10B981"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={18}
                 isAnimationActive={false}
               />
             </BarChart>
@@ -124,23 +130,23 @@ export function CarbonFootprintPanel({
         </div>
       </div>
 
-      {/* Environmental Equivalency Footnote Row */}
-      <div className="grid grid-cols-3 gap-3 pt-4 mt-3 border-t border-[#f2f2f2]/10 text-xs">
+      {/* Environmental Equivalencies */}
+      <div className="pt-4 border-t border-slate-100 grid grid-cols-3 gap-3 text-xs">
         <div>
-          <span className="label-mono block">Vehicle Dist</span>
-          <span className="font-mono font-bold tabular-nums text-[#f2f2f2] mt-1 block">
+          <span className="label-kicker block">Vehicle Dist</span>
+          <span className="font-mono font-bold text-[#0F172A] tabular-nums mt-1 block">
             {carbon.equivalentKmNotDriven.toLocaleString('en-US')} km
           </span>
         </div>
         <div>
-          <span className="label-mono block">Coal Offset</span>
-          <span className="font-mono font-bold tabular-nums text-[#f2f2f2] mt-1 block">
+          <span className="label-kicker block">Coal Offset</span>
+          <span className="font-mono font-bold text-[#0F172A] tabular-nums mt-1 block">
             {carbon.coalAvoidedKg.toLocaleString('en-US')} kg
           </span>
         </div>
         <div className="text-right">
-          <span className="label-mono block">Homes / Day</span>
-          <span className="font-mono font-bold tabular-nums text-[#d4ff00] mt-1 block">
+          <span className="label-kicker block">Homes / Day</span>
+          <span className="font-mono font-bold text-[#059669] tabular-nums mt-1 block">
             {carbon.homesPoweredDaily.toFixed(1)}
           </span>
         </div>

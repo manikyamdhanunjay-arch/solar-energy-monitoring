@@ -1,151 +1,154 @@
-import type { BatteryTelemetry } from '../types/solar';
+import { motion } from 'motion/react';
+import type { BatteryTelemetry, Site } from '../types/solar';
+import { AnimatedNumber } from './AnimatedNumber';
 
 interface BatteryStatusPanelProps {
   battery: BatteryTelemetry;
-  siteName: string;
+  site: Site;
 }
 
-export function BatteryStatusPanel({ battery, siteName }: BatteryStatusPanelProps) {
-  const radius = 52;
+export function BatteryStatusPanel({ battery, site }: BatteryStatusPanelProps) {
+  const radius = 58;
   const circumference = 2 * Math.PI * radius;
   const clampedSoc = Math.max(0, Math.min(100, battery.socPercent));
   const strokeDashoffset = circumference * (1 - clampedSoc / 100);
 
-  const socStrokeColor =
-    clampedSoc >= 45 ? '#d4ff00' : clampedSoc >= 22 ? '#f59e0b' : '#ff4444';
-
-  const modeToneClass =
-    battery.mode === 'Charging' || battery.mode === 'Full'
-      ? 'text-[#d4ff00]'
+  const ringColor =
+    clampedSoc <= 20
+      ? '#E11D48'
       : battery.mode === 'Discharging'
-        ? 'text-[#f59e0b]'
-        : 'text-[#f2f2f2]/60';
+        ? '#F59E0B'
+        : '#10B981';
 
-  const modeGlyph =
+  const modeColorClass =
+    battery.mode === 'Charging'
+      ? 'text-[#059669]'
+      : battery.mode === 'Discharging'
+        ? 'text-[#D97706]'
+        : 'text-[#007AFF]';
+
+  const modeSymbol =
     battery.mode === 'Charging'
       ? '▲'
       : battery.mode === 'Discharging'
         ? '▼'
         : '●';
 
-  const reservePercent = 10;
-
   return (
     <section
       aria-label="Battery storage telemetry"
-      className="bg-[#141416] border border-[#f2f2f2]/10 p-6 flex flex-col justify-between"
+      className="surface-card p-6 sm:p-7 flex flex-col justify-between gap-6 h-full"
     >
-      <div className="flex items-baseline justify-between gap-4 pb-4 border-b border-[#f2f2f2]/10">
+      <div className="flex items-baseline justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
-          <h2 className="text-base font-bold text-[#f2f2f2] tracking-[-0.02em]">
+          <h3 className="text-[17px] font-bold text-[#0F172A] tracking-[-0.02em]">
             Battery Storage Status
-          </h2>
-          <p className="text-xs text-[#f2f2f2]/60 mt-1">
-            {siteName} · LFP Rack Telemetry · {battery.capacityKwh} kWh Rated
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            {site.siteName} · LFP Rack · {battery.capacityKwh} kWh Rated
           </p>
         </div>
-        <span className={`font-mono text-xs font-bold uppercase tracking-wider tabular-nums ${modeToneClass}`}>
-          {modeGlyph} {battery.mode}
+        <span className={`font-mono text-xs font-semibold ${modeColorClass}`}>
+          {modeSymbol} {battery.mode}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center py-5">
-        {/* Radial SOC Instrument */}
-        <div className="sm:col-span-4 flex flex-col items-center justify-center">
-          <div className="relative w-32 h-32 flex items-center justify-center">
-            <svg viewBox="0 0 128 128" className="w-full h-full -rotate-90">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
+        {/* Radial SOC Gauge with Spring Arc */}
+        <div className="sm:col-span-5 flex flex-col items-center justify-center">
+          <div className="relative w-36 h-36 flex items-center justify-center">
+            <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90" aria-hidden="true">
               <circle
-                cx="64"
-                cy="64"
+                cx="70"
+                cy="70"
                 r={radius}
                 fill="none"
-                stroke="rgba(242,242,242,0.1)"
+                stroke="#F1F5F9"
                 strokeWidth="10"
               />
-              <circle
-                cx="64"
-                cy="64"
+              <motion.circle
+                cx="70"
+                cy="70"
                 r={radius}
                 fill="none"
-                stroke={socStrokeColor}
+                stroke={ringColor}
                 strokeWidth="10"
-                strokeLinecap="butt"
+                strokeLinecap="round"
                 strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                className="transition-[stroke-dashoffset] duration-300"
+                animate={{ strokeDashoffset }}
+                transition={{ type: 'spring', stiffness: 120, damping: 24 }}
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="font-mono text-2xl font-bold tabular-nums text-[#f2f2f2] leading-none">
-                {battery.socPercent.toFixed(0)}
-                <span className="text-xs font-normal text-[#f2f2f2]/60 ml-0.5">%</span>
+              <span className="font-mono text-[28px] font-bold text-[#0F172A] tabular-nums leading-none">
+                <AnimatedNumber value={clampedSoc} decimals={0} />
+                <span className="text-sm font-medium text-slate-400">%</span>
               </span>
-              <span className="font-mono text-[9px] uppercase tracking-wider text-[#f2f2f2]/50 mt-1.5">
-                SOC
-              </span>
+              <span className="text-[11px] font-medium text-slate-500 mt-1">SOC</span>
             </div>
           </div>
 
-          <div className="w-full max-w-[172px] mt-3">
-            <div className="flex justify-between gap-2 text-[11px] text-[#f2f2f2]/60 mb-1.5">
-              <span className="font-mono whitespace-nowrap">Min {reservePercent}%</span>
-              <span className="font-mono tabular-nums text-[#f2f2f2] whitespace-nowrap">
+          {/* Linear usable reserve bar */}
+          <div className="w-full max-w-[190px] mt-4">
+            <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 mb-1.5 tabular-nums">
+              <span>Min 10%</span>
+              <span className="text-slate-800 font-semibold">
                 {battery.storedEnergyKwh.toFixed(0)} / {battery.capacityKwh} kWh
               </span>
             </div>
-            <div className="h-1.5 w-full bg-[#f2f2f2]/10 overflow-hidden">
-              <div
-                className="h-full transition-all duration-300"
-                style={{
-                  width: `${clampedSoc}%`,
-                  backgroundColor: socStrokeColor,
-                }}
+            <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+              <motion.div
+                className="h-full rounded-full"
+                style={{ backgroundColor: ringColor }}
+                animate={{ width: `${clampedSoc}%` }}
+                transition={{ type: 'spring', stiffness: 140, damping: 24 }}
               />
             </div>
           </div>
         </div>
 
-        {/* Structured Electrical Parameters */}
-        <div className="sm:col-span-8 divide-y divide-[#f2f2f2]/10 border-t sm:border-t-0 sm:border-l border-[#f2f2f2]/10 sm:pl-5">
-          <div className="py-2.5 flex items-baseline justify-between gap-3">
-            <span className="label-mono whitespace-nowrap">Charge / Discharge</span>
-            <span className="font-mono text-sm font-bold tabular-nums text-[#d4ff00] whitespace-nowrap shrink-0">
-              {battery.powerKw >= 0 ? '+' : ''}
-              {battery.powerKw.toFixed(1)}{' '}
-              <span className="text-xs font-normal text-[#f2f2f2]/50">kW</span>
-            </span>
+        {/* Crisp Key-Value Telemetry List */}
+        <dl className="sm:col-span-7 divide-y divide-slate-100 border-t sm:border-t-0 sm:border-l border-slate-100 sm:pl-6">
+          <div className="py-3 first:pt-0 flex items-baseline justify-between gap-2">
+            <dt className="text-xs font-medium text-slate-500">Charge / Discharge</dt>
+            <dd className={`font-mono text-sm font-bold tabular-nums ${modeColorClass}`}>
+              {battery.powerKw >= 0 ? `+${battery.powerKw.toFixed(1)}` : battery.powerKw.toFixed(1)}{' '}
+              <span className="text-[11px] font-normal text-slate-400">kW</span>
+            </dd>
           </div>
-          <div className="py-2.5 flex items-baseline justify-between gap-3">
-            <span className="label-mono whitespace-nowrap">DC Bus V / I</span>
-            <span className="font-mono text-sm font-bold tabular-nums text-[#f2f2f2] whitespace-nowrap shrink-0">
-              {battery.voltageV.toFixed(1)} V{' '}
-              <span className="text-[#f2f2f2]/30 font-sans">/</span>{' '}
+
+          <div className="py-3 flex items-baseline justify-between gap-2">
+            <dt className="text-xs font-medium text-slate-500">DC Bus V / I</dt>
+            <dd className="font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
+              {battery.voltageV.toFixed(1)} V <span className="text-slate-300">/</span>{' '}
               {battery.currentA.toFixed(1)} A
-            </span>
+            </dd>
           </div>
-          <div className="py-2.5 flex items-baseline justify-between gap-3">
-            <span className="label-mono whitespace-nowrap">Backup Autonomy</span>
-            <span className="font-mono text-sm font-bold tabular-nums text-[#f2f2f2] whitespace-nowrap shrink-0">
+
+          <div className="py-3 flex items-baseline justify-between gap-2">
+            <dt className="text-xs font-medium text-slate-500">Backup Autonomy</dt>
+            <dd className="font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
               {battery.estimatedBackupHours.toFixed(1)}{' '}
-              <span className="text-xs font-normal text-[#f2f2f2]/50">hrs</span>
-            </span>
+              <span className="text-[11px] font-normal text-slate-400">hrs</span>
+            </dd>
           </div>
-          <div className="py-2.5 flex items-baseline justify-between gap-3">
-            <span className="label-mono whitespace-nowrap">Rack Cell Temp</span>
-            <span className="font-mono text-sm font-bold tabular-nums text-[#f2f2f2] whitespace-nowrap shrink-0">
+
+          <div className="py-3 flex items-baseline justify-between gap-2">
+            <dt className="text-xs font-medium text-slate-500">Rack Cell Temp</dt>
+            <dd className="font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
               {battery.cellTempC.toFixed(1)}{' '}
-              <span className="text-xs font-normal text-[#f2f2f2]/50">°C</span>
-            </span>
+              <span className="text-[11px] font-normal text-slate-400">°C</span>
+            </dd>
           </div>
-          <div className="py-2.5 flex items-baseline justify-between gap-3">
-            <span className="label-mono whitespace-nowrap">Health &amp; Cycles</span>
-            <span className="font-mono text-sm font-bold tabular-nums text-[#f2f2f2] whitespace-nowrap shrink-0">
-              {battery.sohPercent.toFixed(1)}%{' '}
-              <span className="text-[#f2f2f2]/30 font-sans">·</span>{' '}
+
+          <div className="py-3 last:pb-0 flex items-baseline justify-between gap-2">
+            <dt className="text-xs font-medium text-slate-500">Health &amp; Cycles</dt>
+            <dd className="font-mono text-sm font-semibold text-[#0F172A] tabular-nums">
+              {battery.sohPercent.toFixed(1)}% <span className="text-slate-300">·</span>{' '}
               {battery.cycleCount} cyc
-            </span>
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
     </section>
   );

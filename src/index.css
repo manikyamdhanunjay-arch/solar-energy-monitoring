@@ -1,37 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Syne", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
-}
-
-:root {
-  color-scheme: dark;
-  --bg: #0c0c0e;
-  --surface: #141416;
-  --surface-elevated: #1a1a1c;
-  --ink: #f2f2f2;
-  --accent: #d4ff00;
-  --ink-faint: rgba(242, 242, 242, 0.1);
-  --ink-muted: rgba(242, 242, 242, 0.6);
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
+  :root {
+    --bg: #F2F4F7;
+    --surface: #FFFFFF;
+    --surface-subtle: #F8FAFC;
+    --ink: #0F172A;
+    --ink-muted: #64748B;
+    --accent: #007AFF;
+    --accent-hover: #0066D6;
+    --solar: #D97706;
+    --emerald: #059669;
+    --danger: #E11D48;
+  }
+
   html {
     font-family: var(--font-sans);
     background-color: var(--bg);
     color: var(--ink);
+    scroll-behavior: smooth;
   }
 
-  h1, h2, h3, h4 {
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    margin: 0;
+  }
+
+  h1, h2, h3 {
     font-family: var(--font-display);
     text-wrap: balance;
   }
 
-  select option {
-    background-color: #1a1a1c;
-    color: #f2f2f2;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
@@ -39,17 +48,72 @@
   font-variant-numeric: tabular-nums;
 }
 
-.label-mono {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.6875rem;
-  color: rgba(242, 242, 242, 0.6);
+.label-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #64748B;
 }
 
-@keyframes flowDash {
+.glass-surface {
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
+
+.surface-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 30px -12px rgba(15, 23, 42, 0.05);
+}
+
+/* Custom minimalist daylight cobalt range slider */
+.solar-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: #E2E8F0;
+  outline: none;
+  cursor: pointer;
+}
+
+.solar-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #007AFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.38);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms ease;
+}
+
+.solar-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+  box-shadow: 0 3px 12px rgba(0, 122, 255, 0.5);
+}
+
+.solar-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #007AFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.38);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle energy flow line animation */
+@keyframes energyFlowDash {
   from {
-    stroke-dashoffset: 24;
+    stroke-dashoffset: 32;
   }
   to {
     stroke-dashoffset: 0;
@@ -57,12 +121,16 @@
 }
 
 .animate-energy-flow {
-  stroke-dasharray: 6 6;
-  animation: flowDash 1.2s linear infinite;
+  animation: energyFlowDash 1.8s linear infinite;
+}
+
+.animate-energy-flow-reverse {
+  animation: energyFlowDash 1.8s linear infinite reverse;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-energy-flow {
+  .animate-energy-flow,
+  .animate-energy-flow-reverse {
     animation: none;
   }
 }

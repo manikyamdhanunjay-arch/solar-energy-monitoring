@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Download, FileText, Lock } from 'lucide-react';
 import type { EnergyReport, Site, User } from '../types/solar';
 import { formatReportsCsv, getRolePermissions } from '../lib/solarEngine';
@@ -46,7 +47,9 @@ export function ReportsView({
 
     onGenerateReport({ siteId, periodStart, periodEnd });
     const siteName = sites.find((s) => s.siteId === siteId)?.siteName ?? siteId;
-    setSuccessMsg(`Generated energy & carbon summary report for ${siteName} (${periodStart} to ${periodEnd}).`);
+    setSuccessMsg(
+      `Generated energy & carbon summary report for ${siteName} (${periodStart} to ${periodEnd}).`
+    );
   }
 
   function handleExportCsv() {
@@ -62,53 +65,65 @@ export function ReportsView({
     URL.revokeObjectURL(url);
   }
 
-  return (
-    <div className="space-y-8">
-      {/* Variation 2 Editorial Hero Header */}
-      <div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-[-0.04em] leading-[0.96] text-[#f2f2f2]">
-          Energy &amp; Carbon
-          <br />
-          Summary Reports
-        </h1>
-        <p className="text-base text-[#f2f2f2]/60 mt-4 max-w-[600px] leading-relaxed">
-          Site-wise period yield (kWh), average active power (kW), battery throughput, and verified CO₂ reductions.
-        </p>
-      </div>
+  const inputClass =
+    'w-full h-10 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#007AFF] disabled:opacity-50 transition-colors';
 
-      {/* Report Generator Form matching Variation 2 .report-form */}
-      <section className="bg-[#141416] border border-[#f2f2f2]/10 p-6 sm:p-8 space-y-4">
+  return (
+    <div className="space-y-6">
+      {/* Report Generator Card */}
+      <section className="surface-card p-6 sm:p-8 space-y-5">
+        <div className="pb-4 border-b border-slate-100">
+          <h2 className="text-lg font-bold text-[#0F172A]">
+            Generate Period Summary
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Compile verified kWh generation, average active power, and carbon footprint reduction for any site
+          </p>
+        </div>
+
         {!permissions.canGenerateReports && (
-          <div className="flex items-center gap-2.5 bg-[#1a1a1c] border border-[#f2f2f2]/15 text-[#f2f2f2]/70 text-xs px-3.5 py-3">
-            <Lock className="w-3.5 h-3.5 text-[#f2f2f2]/45" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 text-slate-600 text-xs px-4 py-3 rounded-2xl">
+            <Lock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
             <span>
-              Switch to <strong className="text-[#f2f2f2]">Plant Operator</strong> or{' '}
-              <strong className="text-[#f2f2f2]">Administrator</strong> to generate new period reports.
+              Switch to <strong className="text-[#0F172A]">Plant Operator</strong> or{' '}
+              <strong className="text-[#0F172A]">Administrator</strong> in the top bar to generate new period reports.
             </span>
           </div>
         )}
 
-        {error && (
-          <div
-            role="alert"
-            className="bg-[#ff4444]/10 border border-[#ff4444]/40 text-[#ff8888] text-xs font-mono px-3.5 py-2.5"
-          >
-            {error}
-          </div>
-        )}
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              key="rpt-error"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+              role="alert"
+              className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono px-4 py-2.5 rounded-xl"
+            >
+              {error}
+            </motion.div>
+          )}
 
-        {successMsg && (
-          <div
-            role="status"
-            className="bg-[#d4ff00]/10 border border-[#d4ff00]/40 text-[#d4ff00] text-xs font-mono px-3.5 py-2.5"
-          >
-            {successMsg}
-          </div>
-        )}
+          {successMsg && (
+            <motion.div
+              key="rpt-success"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+              role="status"
+              className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono px-4 py-2.5 rounded-xl"
+            >
+              {successMsg}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <form onSubmit={handleGenerate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
           <div>
-            <label htmlFor="rpt-site" className="label-mono block mb-2">
+            <label htmlFor="rpt-site" className="label-kicker block mb-1.5">
               Solar Site
             </label>
             <select
@@ -116,7 +131,7 @@ export function ReportsView({
               value={siteId}
               onChange={(e) => setSiteId(e.target.value)}
               disabled={!permissions.canGenerateReports}
-              className="w-full h-10 px-3 text-xs bg-[#1a1a1c] border border-[#f2f2f2]/10 rounded-[4px] text-[#f2f2f2] focus:outline-none focus:border-[#d4ff00] disabled:opacity-45"
+              className={inputClass}
             >
               {sites.map((s) => (
                 <option key={s.siteId} value={s.siteId}>
@@ -127,7 +142,7 @@ export function ReportsView({
           </div>
 
           <div>
-            <label htmlFor="rpt-start" className="label-mono block mb-2">
+            <label htmlFor="rpt-start" className="label-kicker block mb-1.5">
               Period Start
             </label>
             <input
@@ -136,12 +151,12 @@ export function ReportsView({
               value={periodStart}
               onChange={(e) => setPeriodStart(e.target.value)}
               disabled={!permissions.canGenerateReports}
-              className="w-full h-10 px-3 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/10 rounded-[4px] text-[#f2f2f2] focus:outline-none focus:border-[#d4ff00] disabled:opacity-45"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <div>
-            <label htmlFor="rpt-end" className="label-mono block mb-2">
+            <label htmlFor="rpt-end" className="label-kicker block mb-1.5">
               Period End
             </label>
             <input
@@ -150,31 +165,36 @@ export function ReportsView({
               value={periodEnd}
               onChange={(e) => setPeriodEnd(e.target.value)}
               disabled={!permissions.canGenerateReports}
-              className="w-full h-10 px-3 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/10 rounded-[4px] text-[#f2f2f2] focus:outline-none focus:border-[#d4ff00] disabled:opacity-45"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <button
             type="submit"
             disabled={!permissions.canGenerateReports}
-            className="w-full h-10 px-5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#0c0c0e] bg-[#d4ff00] hover:bg-[#c4ee00] disabled:bg-[#f2f2f2]/15 disabled:text-[#f2f2f2]/40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+            className="w-full h-10 px-5 rounded-full text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] shadow-[0_6px_18px_rgba(0,122,255,0.28)] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
           >
             Generate Report
           </button>
         </form>
       </section>
 
-      {/* Saved Reports Ledger matching Variation 2 .table-container */}
-      <section className="bg-[#141416] border border-[#f2f2f2]/10 overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#f2f2f2]/10 flex items-center justify-between gap-4">
-          <span className="label-mono tabular-nums">
-            {reports.length} Archived Reports
-          </span>
+      {/* Saved Reports Ledger */}
+      <section className="surface-card overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-4">
+          <div>
+            <h3 className="text-[17px] font-bold text-[#0F172A]">
+              Archived Energy &amp; Carbon Reports
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+              {reports.length} generated reports available for export
+            </p>
+          </div>
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={reports.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#f2f2f2] bg-transparent border border-[#f2f2f2]/45 hover:border-[#d4ff00] hover:text-[#d4ff00] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#0F172A] bg-white border border-slate-200 hover:border-[#007AFF] hover:text-[#007AFF] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             Download CSV
@@ -184,43 +204,43 @@ export function ReportsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-white/[0.02] border-b border-[#f2f2f2]/10 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#f2f2f2]/60">
-                <th className="py-3.5 px-6 font-normal">ID</th>
-                <th className="py-3.5 px-4 font-normal">Site</th>
-                <th className="py-3.5 px-4 font-normal">Period</th>
-                <th className="py-3.5 px-4 text-right font-normal">Yield (kWh)</th>
-                <th className="py-3.5 px-4 text-right font-normal">Avg Power</th>
-                <th className="py-3.5 px-4 text-right font-normal">CO₂ Offset</th>
-                <th className="py-3.5 px-6 font-normal">Author</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-semibold text-slate-500">
+                <th className="py-3.5 px-6">ID</th>
+                <th className="py-3.5 px-4">Site</th>
+                <th className="py-3.5 px-4">Period</th>
+                <th className="py-3.5 px-4 text-right">Yield (kWh)</th>
+                <th className="py-3.5 px-4 text-right">Avg Power</th>
+                <th className="py-3.5 px-4 text-right">CO₂ Offset</th>
+                <th className="py-3.5 px-6">Author</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f2f2f2]/10 text-[13px]">
+            <tbody className="divide-y divide-slate-100 text-[13px]">
               {reports.map((rpt) => (
-                <tr key={rpt.reportId} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="py-4 px-6 font-mono text-[#f2f2f2]/90">
+                <tr key={rpt.reportId} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="py-4 px-6 font-mono text-xs text-slate-600">
                     {rpt.reportId}
                   </td>
-                  <td className="py-4 px-4 font-semibold text-[#f2f2f2]">
+                  <td className="py-4 px-4 font-semibold text-[#0F172A]">
                     {rpt.siteName}
                   </td>
-                  <td className="py-4 px-4 font-mono text-xs text-[#f2f2f2]/75 tabular-nums whitespace-nowrap">
+                  <td className="py-4 px-4 font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
                     {rpt.periodStart} → {rpt.periodEnd}
                   </td>
-                  <td className="py-4 px-4 text-right font-mono text-[#f2f2f2] tabular-nums">
+                  <td className="py-4 px-4 text-right font-mono text-[#0F172A] tabular-nums">
                     {rpt.energyTotalKwh.toLocaleString('en-US', {
                       maximumFractionDigits: 1,
                     })}
                   </td>
-                  <td className="py-4 px-4 text-right font-mono text-[#f2f2f2]/80 tabular-nums">
+                  <td className="py-4 px-4 text-right font-mono text-slate-600 tabular-nums">
                     {rpt.averagePowerKw.toFixed(2)} kW
                   </td>
-                  <td className="py-4 px-4 text-right font-mono font-bold text-[#d4ff00] tabular-nums">
+                  <td className="py-4 px-4 text-right font-mono font-bold text-[#059669] tabular-nums">
                     {rpt.co2AvoidedKg.toLocaleString('en-US', {
                       maximumFractionDigits: 1,
                     })}{' '}
                     kg
                   </td>
-                  <td className="py-4 px-6 text-[#f2f2f2]/70">
+                  <td className="py-4 px-6 text-slate-600">
                     {rpt.generatedByName}
                   </td>
                 </tr>
@@ -230,17 +250,17 @@ export function ReportsView({
         </div>
       </section>
 
-      {/* Reference Engineering Specification Footer Bar matching Variation 2 footer */}
-      <section className="bg-[#1a1a1c] border border-[#f2f2f2]/10 px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+      {/* Reference Engineering Specification Banner */}
+      <section className="surface-card px-6 py-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-[#f2f2f2]/10 flex items-center justify-center text-[#d4ff00] shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] flex items-center justify-center text-[#007AFF] shrink-0">
             <FileText className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="label-mono text-[#f2f2f2]/90">
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Architecture Specification
             </h3>
-            <p className="text-xs text-[#f2f2f2]/60 mt-1">
+            <p className="text-xs text-slate-500 mt-0.5">
               System requirements, ER schema, and UML diagrams (11pp PDF)
             </p>
           </div>
@@ -248,7 +268,7 @@ export function ReportsView({
         <a
           href="/assets/aistudio/Solar_Energy_Monitoring_System_-_Corrected_Project_Report_5e1a5724.pdf"
           download="Solar_Energy_Monitoring_System_Project_Report.pdf"
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#f2f2f2] bg-transparent border border-[#f2f2f2]/50 hover:border-[#d4ff00] hover:text-[#d4ff00] transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#0F172A] bg-white border border-slate-200 hover:border-[#007AFF] hover:text-[#007AFF] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
         >
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
           Download PDF

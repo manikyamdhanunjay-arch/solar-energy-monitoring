@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Lock, Plus, Send } from 'lucide-react';
 import type {
   Device,
@@ -10,6 +11,7 @@ import type {
   ValidationResult,
 } from '../types/solar';
 import { getRolePermissions } from '../lib/solarEngine';
+import { SITE_MEDIA } from '../lib/siteMedia';
 
 interface DevicesSitesViewProps {
   sites: Site[];
@@ -66,8 +68,8 @@ export function DevicesSitesView({
   const [testPower, setTestPower] = useState('93.4');
   const [testEnergy, setTestEnergy] = useState('675.0');
   const [testTemp, setTestTemp] = useState('44.0');
-  const [testTimestamp, setTestTimestamp] = useState(() =>
-    new Date().toISOString().slice(0, 19) + 'Z'
+  const [testTimestamp, setTestTimestamp] = useState(
+    () => new Date().toISOString().slice(0, 19) + 'Z'
   );
   const [lastValidation, setLastValidation] = useState<ValidationResult | null>(null);
 
@@ -131,7 +133,9 @@ export function DevicesSitesView({
       return;
     }
 
-    setFormSuccess(`Registered ${newSerialNo.trim().toUpperCase()} with generated API credentials.`);
+    setFormSuccess(
+      `Registered ${newSerialNo.trim().toUpperCase()} with generated API credentials.`
+    );
     setNewSerialNo('');
     setNewManufacturer('');
     setNewModel('');
@@ -188,16 +192,19 @@ export function DevicesSitesView({
     }
   }
 
+  const inputClass =
+    'w-full h-10 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#007AFF] transition-colors';
+
   return (
     <div className="space-y-6">
-      {/* Header & Admin Action */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Toolbar & Admin Registration Action */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-[1.02] text-[#f2f2f2]">
-            Solar Sites &amp; Field Device Registry
-          </h1>
-          <p className="text-sm text-[#f2f2f2]/60 mt-2">
-            Master hardware records, electrical telemetry parameters, and gateway packet validation
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-[-0.025em] text-[#0F172A]">
+            Registered Solar Plants
+          </h2>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Select an active array to inspect connected inverters, LFP storage racks, and smart meters
           </p>
         </div>
 
@@ -210,212 +217,246 @@ export function DevicesSitesView({
               setFormSuccess(null);
               setNewSiteId(activeSiteId);
             }}
-            className="inline-flex items-center gap-2 h-10 px-5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#0c0c0e] bg-[#d4ff00] hover:bg-[#c4ee00] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 h-10 px-5 rounded-full text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] shadow-[0_6px_20px_rgba(0,122,255,0.28)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
+            <Plus
+              className={`w-4 h-4 transition-transform duration-200 ${showAddForm ? 'rotate-45' : ''}`}
+              aria-hidden="true"
+            />
             {showAddForm ? 'Close Form' : 'Register Device'}
           </button>
         ) : (
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#f2f2f2]/60 border border-[#f2f2f2]/15 bg-[#141416] px-3.5 py-2.5">
-            <Lock className="w-3.5 h-3.5 text-[#f2f2f2]/45" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 text-xs text-slate-500 border border-slate-200 bg-white rounded-full px-4 py-2">
+            <Lock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
             <span>Administrator role required to register devices</span>
           </div>
         )}
       </div>
 
-      {formSuccess && (
-        <div
-          role="status"
-          className="bg-[#d4ff00]/10 border border-[#d4ff00]/40 text-[#d4ff00] text-xs font-mono px-4 py-3"
-        >
-          {formSuccess}
-        </div>
-      )}
+      <AnimatePresence>
+        {formSuccess && (
+          <motion.div
+            key="reg-success"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            role="status"
+            className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono px-4 py-3 rounded-2xl"
+          >
+            {formSuccess}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Administrator Device Registration Form */}
-      {showAddForm && permissions.canRegisterDevices && (
-        <form
-          onSubmit={handleRegisterSubmit}
-          className="bg-[#141416] border border-[#f2f2f2]/15 p-6 space-y-5"
-        >
-          <div className="pb-4 border-b border-[#f2f2f2]/10">
-            <h2 className="text-base font-bold text-[#f2f2f2]">
-              Register New Field Device
-            </h2>
-            <p className="text-xs text-[#f2f2f2]/60 mt-1">
-              Enforces unique serial_no constraint and automatically provisions a gateway API token
-            </p>
-          </div>
-
-          {formError && (
-            <div
-              role="alert"
-              className="bg-[#ff4444]/10 border border-[#ff4444]/40 text-[#ff8888] text-xs font-mono px-3.5 py-2.5"
-            >
-              {formError}
+      <AnimatePresence>
+        {showAddForm && permissions.canRegisterDevices && (
+          <motion.form
+            key="register-device-form"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            onSubmit={handleRegisterSubmit}
+            className="surface-card p-6 sm:p-7 space-y-5"
+          >
+            <div className="pb-4 border-b border-slate-100">
+              <h3 className="text-base font-bold text-[#0F172A]">
+                Register New Field Device
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Enforces unique serial number constraint and automatically provisions a gateway API token
+              </p>
             </div>
-          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="reg-site" className="label-mono block mb-2">
-                Solar Site
-              </label>
-              <select
-                id="reg-site"
-                value={newSiteId}
-                onChange={(e) => setNewSiteId(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+            {formError && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                role="alert"
+                className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono px-4 py-2.5 rounded-xl"
               >
-                {sites.map((s) => (
-                  <option key={s.siteId} value={s.siteId}>
-                    {s.siteName} ({s.location})
-                  </option>
-                ))}
-              </select>
+                {formError}
+              </motion.div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="reg-site" className="label-kicker block mb-1.5">
+                  Solar Site
+                </label>
+                <select
+                  id="reg-site"
+                  value={newSiteId}
+                  onChange={(e) => setNewSiteId(e.target.value)}
+                  className={inputClass}
+                >
+                  {sites.map((s) => (
+                    <option key={s.siteId} value={s.siteId}>
+                      {s.siteName} ({s.location})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="reg-type" className="label-kicker block mb-1.5">
+                  Device Type
+                </label>
+                <select
+                  id="reg-type"
+                  value={newDeviceType}
+                  onChange={(e) => setNewDeviceType(e.target.value as DeviceType)}
+                  className={inputClass}
+                >
+                  {DEVICE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="reg-serial" className="label-kicker block mb-1.5">
+                  Serial Number (Unique)
+                </label>
+                <input
+                  id="reg-serial"
+                  type="text"
+                  value={newSerialNo}
+                  onChange={(e) => setNewSerialNo(e.target.value)}
+                  placeholder="e.g. INV-HV-250A-03"
+                  className={`${inputClass} font-mono`}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="reg-manufacturer" className="label-kicker block mb-1.5">
+                  Manufacturer
+                </label>
+                <input
+                  id="reg-manufacturer"
+                  type="text"
+                  value={newManufacturer}
+                  onChange={(e) => setNewManufacturer(e.target.value)}
+                  placeholder="e.g. SMA Solar"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="reg-model" className="label-kicker block mb-1.5">
+                  Model
+                </label>
+                <input
+                  id="reg-model"
+                  type="text"
+                  value={newModel}
+                  onChange={(e) => setNewModel(e.target.value)}
+                  placeholder="e.g. Sunny Tripower 125kW"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="reg-rated-kw" className="label-kicker block mb-1.5">
+                  Rated Power (kW)
+                </label>
+                <input
+                  id="reg-rated-kw"
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={newRatedKw}
+                  onChange={(e) => setNewRatedKw(e.target.value)}
+                  className={`${inputClass} font-mono`}
+                />
+              </div>
             </div>
 
-            <div>
-              <label htmlFor="reg-type" className="label-mono block mb-2">
-                Device Type
-              </label>
-              <select
-                id="reg-type"
-                value={newDeviceType}
-                onChange={(e) => setNewDeviceType(e.target.value as DeviceType)}
-                className="w-full px-3 py-2 text-xs bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="px-4 py-2 rounded-full text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 active:scale-[0.98] transition-all cursor-pointer"
               >
-                {DEVICE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-full text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Save Device
+              </button>
             </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
 
-            <div>
-              <label htmlFor="reg-serial" className="label-mono block mb-2">
-                Serial Number (Unique)
-              </label>
-              <input
-                id="reg-serial"
-                type="text"
-                value={newSerialNo}
-                onChange={(e) => setNewSerialNo(e.target.value)}
-                placeholder="e.g. INV-HV-250A-03"
-                className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="reg-manufacturer" className="label-mono block mb-2">
-                Manufacturer
-              </label>
-              <input
-                id="reg-manufacturer"
-                type="text"
-                value={newManufacturer}
-                onChange={(e) => setNewManufacturer(e.target.value)}
-                placeholder="e.g. SMA Solar"
-                className="w-full px-3 py-2 text-xs bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="reg-model" className="label-mono block mb-2">
-                Model
-              </label>
-              <input
-                id="reg-model"
-                type="text"
-                value={newModel}
-                onChange={(e) => setNewModel(e.target.value)}
-                placeholder="e.g. Sunny Tripower 125kW"
-                className="w-full px-3 py-2 text-xs bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="reg-rated-kw" className="label-mono block mb-2">
-                Rated Power (kW)
-              </label>
-              <input
-                id="reg-rated-kw"
-                type="number"
-                min={0}
-                step={1}
-                value={newRatedKw}
-                onChange={(e) => setNewRatedKw(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#f2f2f2] border border-[#f2f2f2]/35 hover:border-[#f2f2f2] cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[#0c0c0e] bg-[#d4ff00] hover:bg-[#c4ee00] cursor-pointer"
-            >
-              Save Device
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Site Selector Strip */}
+      {/* Photographic Site Selector Cards (Wayfare Editorial Grid) */}
       <section
         aria-label="Registered solar plant sites"
-        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        className="grid grid-cols-1 md:grid-cols-3 gap-5"
       >
         {sites.map((site) => {
           const isSelected = site.siteId === activeSiteId;
           const count = devices.filter((d) => d.siteId === site.siteId).length;
+          const siteMedia = SITE_MEDIA[site.siteId] ?? SITE_MEDIA['SITE-A'];
           return (
             <button
               key={site.siteId}
               type="button"
               onClick={() => onSelectSite(site.siteId)}
-              className={`text-left p-5 border transition-colors cursor-pointer ${
+              className={`group text-left rounded-[22px] overflow-hidden bg-white transition-all duration-200 active:scale-[0.99] cursor-pointer ${
                 isSelected
-                  ? 'bg-[#1a1a1c] border-[#d4ff00]'
-                  : 'bg-[#141416] border-[#f2f2f2]/10 hover:border-[#f2f2f2]/30'
+                  ? 'ring-2 ring-[#007AFF] shadow-[0_14px_34px_-12px_rgba(0,122,255,0.22)]'
+                  : 'border border-slate-200/80 hover:shadow-[0_14px_30px_-12px_rgba(15,23,42,0.1)]'
               }`}
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#f2f2f2]">
-                  {site.siteName}
-                </h2>
-                <span className="font-mono text-xs text-[#d4ff00] font-bold tabular-nums">
-                  {site.capacityKw} kW
+              <div className="relative h-36 w-full overflow-hidden">
+                <img
+                  src={siteMedia.imageUrl}
+                  alt={site.siteName}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"
+                  aria-hidden="true"
+                />
+                <span className="absolute bottom-3 left-4 font-mono text-xs font-bold text-white tabular-nums">
+                  {site.capacityKw} kW PV · {site.batteryCapacityKwh} kWh LFP
                 </span>
               </div>
-              <p className="text-xs text-[#f2f2f2]/60 mt-1.5">
-                {site.location} · {site.batteryCapacityKwh} kWh Battery · {count} devices
-              </p>
-              <p className="text-[11px] text-[#f2f2f2]/45 mt-1.5 font-mono tabular-nums">
-                Commissioned {site.installationDate} · {site.gridEmissionFactorKgPerKwh} kg CO₂/kWh
-              </p>
+              <div className="p-5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-[15px] font-bold text-[#0F172A]">
+                    {site.siteName}
+                  </h3>
+                  <span className="font-mono text-xs font-semibold text-[#007AFF] tabular-nums">
+                    {count} devices
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  {site.location} · Commissioned {site.installationDate}
+                </p>
+              </div>
             </button>
           );
         })}
       </section>
 
       {/* Devices Table */}
-      <section className="bg-[#141416] border border-[#f2f2f2]/10 overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#f2f2f2]/10 flex flex-wrap items-center justify-between gap-3">
+      <section className="surface-card overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#f2f2f2]">
+            <h3 className="text-[17px] font-bold text-[#0F172A]">
               Registered Hardware Telemetry
-            </h2>
-            <p className="label-mono mt-1">
-              {filteredDevices.length} devices at selected site
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {filteredDevices.length} connected field devices at selected site
             </p>
           </div>
           <div className="w-full sm:w-64">
@@ -428,7 +469,7 @@ export function DevicesSitesView({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter by serial, model, type..."
-              className="w-full px-3 py-2 text-xs bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2] placeholder:text-[#f2f2f2]/35 focus:outline-none focus:border-[#d4ff00]"
+              className="w-full h-9 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-full text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#007AFF]"
             />
           </div>
         </div>
@@ -436,20 +477,20 @@ export function DevicesSitesView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-white/[0.02] border-b border-[#f2f2f2]/10 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#f2f2f2]/60">
-                <th className="py-3.5 px-6 font-normal">Serial No / Model</th>
-                <th className="py-3.5 px-4 font-normal">Type</th>
-                <th className="py-3.5 px-4 font-normal">Status</th>
-                <th className="py-3.5 px-4 text-right font-normal">Voltage (V)</th>
-                <th className="py-3.5 px-4 text-right font-normal">Current (A)</th>
-                <th className="py-3.5 px-4 text-right font-normal">Power (kW)</th>
-                <th className="py-3.5 px-6 text-right font-normal">Temp (°C)</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-semibold text-slate-500">
+                <th className="py-3.5 px-6">Serial No / Model</th>
+                <th className="py-3.5 px-4">Type</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-4 text-right">Voltage (V)</th>
+                <th className="py-3.5 px-4 text-right">Current (A)</th>
+                <th className="py-3.5 px-4 text-right">Power (kW)</th>
+                <th className="py-3.5 px-6 text-right">Temp (°C)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f2f2f2]/10 text-xs">
+            <tbody className="divide-y divide-slate-100 text-xs">
               {filteredDevices.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-sm text-[#f2f2f2]/50">
+                  <td colSpan={7} className="py-8 text-center text-sm text-slate-400">
                     No devices match the current filter.
                   </td>
                 </tr>
@@ -458,10 +499,10 @@ export function DevicesSitesView({
                   const reading = getLatestReadingFor(dev.deviceId);
                   const statusColor =
                     dev.status === 'Online'
-                      ? 'text-[#22c55e]'
+                      ? 'text-[#059669]'
                       : dev.status === 'Warning'
-                        ? 'text-[#f59e0b]'
-                        : 'text-[#ff4444]';
+                        ? 'text-[#D97706]'
+                        : 'text-[#E11D48]';
                   const statusGlyph =
                     dev.status === 'Online'
                       ? '●'
@@ -470,31 +511,29 @@ export function DevicesSitesView({
                         : '✖';
 
                   return (
-                    <tr key={dev.deviceId} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3.5 px-6">
-                        <div className="font-mono font-bold text-[#f2f2f2]">
+                    <tr key={dev.deviceId} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-4 px-6">
+                        <div className="font-mono font-bold text-[#0F172A]">
                           {dev.serialNo}
                         </div>
-                        <div className="text-[#f2f2f2]/55 mt-0.5">
+                        <div className="text-slate-500 mt-0.5">
                           {dev.manufacturer} · {dev.model}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#f2f2f2]/80">
-                        {dev.deviceType}
-                      </td>
-                      <td className={`py-3.5 px-4 font-mono font-bold ${statusColor}`}>
+                      <td className="py-4 px-4 text-slate-700">{dev.deviceType}</td>
+                      <td className={`py-4 px-4 font-mono font-semibold ${statusColor}`}>
                         {statusGlyph} {dev.status}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono text-[#f2f2f2]/85 tabular-nums">
+                      <td className="py-4 px-4 text-right font-mono text-slate-700 tabular-nums">
                         {reading ? reading.voltage.toFixed(1) : '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono text-[#f2f2f2]/85 tabular-nums">
+                      <td className="py-4 px-4 text-right font-mono text-slate-700 tabular-nums">
                         {reading ? reading.current.toFixed(1) : '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-[#d4ff00] tabular-nums">
+                      <td className="py-4 px-4 text-right font-mono font-bold text-[#007AFF] tabular-nums">
                         {reading ? reading.power.toFixed(1) : '—'}
                       </td>
-                      <td className="py-3.5 px-6 text-right font-mono text-[#f2f2f2]/85 tabular-nums">
+                      <td className="py-4 px-6 text-right font-mono text-slate-700 tabular-nums">
                         {reading ? `${reading.temperature.toFixed(1)}°C` : '—'}
                       </td>
                     </tr>
@@ -506,15 +545,15 @@ export function DevicesSitesView({
         </div>
       </section>
 
-      {/* Telemetry Ingestion & Validation Pipeline Simulator (TC-01..TC-06) */}
-      <section className="bg-[#141416] border border-[#f2f2f2]/10 p-6 space-y-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4 border-b border-[#f2f2f2]/10">
+      {/* Telemetry Ingestion & Validation Pipeline Simulator */}
+      <section className="surface-card p-6 sm:p-7 space-y-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
-            <h2 className="text-base font-bold text-[#f2f2f2]">
+            <h3 className="text-[17px] font-bold text-[#0F172A]">
               IoT Gateway Telemetry Ingestion Simulator
-            </h2>
-            <p className="text-xs text-[#f2f2f2]/60 mt-1">
-              Exercises token authentication, physical range bounds, composite deduplication, and low-output alert rules
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Test token authentication, physical range bounds, composite deduplication, and low-output alert rules
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -523,14 +562,14 @@ export function DevicesSitesView({
                 { id: 'valid', label: 'Valid Packet' },
                 { id: 'out_of_range', label: 'Out-of-Range' },
                 { id: 'bad_token', label: 'Invalid Token' },
-                { id: 'low_output', label: 'Trigger Low-Output Alert' },
+                { id: 'low_output', label: 'Low-Output Alert' },
               ] as const
             ).map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => applyTestPreset(preset.id)}
-                className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] border border-[#f2f2f2]/25 bg-transparent hover:border-[#d4ff00] hover:text-[#d4ff00] text-[#f2f2f2]/85 transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white hover:border-[#007AFF] hover:text-[#007AFF] text-slate-700 transition-colors cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -540,14 +579,14 @@ export function DevicesSitesView({
 
         <form onSubmit={handleTelemetrySubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label htmlFor="sim-dev" className="label-mono block mb-1.5">
+            <label htmlFor="sim-dev" className="label-kicker block mb-1.5">
               Target Device
             </label>
             <select
               id="sim-dev"
               value={testDeviceId}
               onChange={(e) => handleSelectTestDevice(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+              className={`${inputClass} font-mono`}
             >
               {devices.map((d) => (
                 <option key={d.deviceId} value={d.deviceId}>
@@ -558,7 +597,7 @@ export function DevicesSitesView({
           </div>
 
           <div>
-            <label htmlFor="sim-token" className="label-mono block mb-1.5">
+            <label htmlFor="sim-token" className="label-kicker block mb-1.5">
               Device API Token
             </label>
             <input
@@ -566,12 +605,12 @@ export function DevicesSitesView({
               type="text"
               value={testToken}
               onChange={(e) => setTestToken(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <div>
-            <label htmlFor="sim-voltage" className="label-mono block mb-1.5">
+            <label htmlFor="sim-voltage" className="label-kicker block mb-1.5">
               Voltage (V)
             </label>
             <input
@@ -580,12 +619,12 @@ export function DevicesSitesView({
               step="0.1"
               value={testVoltage}
               onChange={(e) => setTestVoltage(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <div>
-            <label htmlFor="sim-power" className="label-mono block mb-1.5">
+            <label htmlFor="sim-power" className="label-kicker block mb-1.5">
               Active Power (kW)
             </label>
             <input
@@ -594,12 +633,12 @@ export function DevicesSitesView({
               step="0.1"
               value={testPower}
               onChange={(e) => setTestPower(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <div>
-            <label htmlFor="sim-current" className="label-mono block mb-1.5">
+            <label htmlFor="sim-current" className="label-kicker block mb-1.5">
               Current (A)
             </label>
             <input
@@ -608,12 +647,12 @@ export function DevicesSitesView({
               step="0.1"
               value={testCurrent}
               onChange={(e) => setTestCurrent(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <div>
-            <label htmlFor="sim-temp" className="label-mono block mb-1.5">
+            <label htmlFor="sim-temp" className="label-kicker block mb-1.5">
               Temperature (°C)
             </label>
             <input
@@ -622,12 +661,12 @@ export function DevicesSitesView({
               step="0.1"
               value={testTemp}
               onChange={(e) => setTestTemp(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <div>
-            <label htmlFor="sim-ts" className="label-mono block mb-1.5">
+            <label htmlFor="sim-ts" className="label-kicker block mb-1.5">
               Recorded At (UTC)
             </label>
             <input
@@ -635,14 +674,14 @@ export function DevicesSitesView({
               type="text"
               value={testTimestamp}
               onChange={(e) => setTestTimestamp(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-[#1a1a1c] border border-[#f2f2f2]/15 rounded-[4px] text-[#f2f2f2]"
+              className={`${inputClass} font-mono`}
             />
           </div>
 
           <div className="flex items-end">
             <button
               type="submit"
-              className="w-full h-[38px] inline-flex items-center justify-center gap-2 px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-[#0c0c0e] bg-[#d4ff00] hover:bg-[#c4ee00] transition-colors cursor-pointer"
+              className="w-full h-10 inline-flex items-center justify-center gap-2 px-4 rounded-full text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] shadow-[0_6px_18px_rgba(0,122,255,0.28)] transition-all cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
               Ingest Telemetry
@@ -650,21 +689,28 @@ export function DevicesSitesView({
           </div>
         </form>
 
-        {lastValidation && (
-          <div
-            role="status"
-            data-testid="telemetry-validation-result"
-            className={`text-xs px-4 py-3 border font-mono ${
-              lastValidation.valid
-                ? 'bg-[#d4ff00]/10 border-[#d4ff00]/40 text-[#d4ff00]'
-                : lastValidation.code === 'DUPLICATE_IDEMPOTENT'
-                  ? 'bg-[#f59e0b]/10 border-[#f59e0b]/40 text-[#fbbf24]'
-                  : 'bg-[#ff4444]/10 border-[#ff4444]/40 text-[#ff8888]'
-            }`}
-          >
-            [HTTP {lastValidation.httpStatus} · {lastValidation.code}] {lastValidation.message}
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {lastValidation && (
+            <motion.div
+              key={`${lastValidation.httpStatus}-${lastValidation.code}-${lastValidation.message}`}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+              role="status"
+              data-testid="telemetry-validation-result"
+              className={`text-xs px-4 py-3 border rounded-2xl font-mono ${
+                lastValidation.valid
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : lastValidation.code === 'DUPLICATE_IDEMPOTENT'
+                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                    : 'bg-rose-50 border-rose-200 text-rose-800'
+              }`}
+            >
+              [HTTP {lastValidation.httpStatus} · {lastValidation.code}] {lastValidation.message}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </div>
   );
